@@ -19,7 +19,7 @@ button,textarea,input{font:inherit;color:inherit;background:transparent;border:1
 button{cursor:pointer}button.go{background:var(--red);border-color:var(--red);color:var(--on)}
 button:disabled{opacity:.5}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
-#fontes{display:none;border-bottom:1px solid var(--line);padding:10px 0;max-height:55%;overflow:auto}
+#lw{display:none}#fontes{display:none;border-bottom:1px solid var(--line);padding:10px 0;max-height:55%;overflow:auto}
 #fontes input,#fontes textarea{width:100%;margin-bottom:6px}
 ul{padding-left:18px}
 main{flex:1;overflow:auto;padding:16px 0}
@@ -37,7 +37,7 @@ label{display:block;margin-bottom:6px}
 <header><h1>decreto<span>.ao</span></h1><div><button id="bf" type="button">Fontes (0)</button> <button id="novo" type="button">Nova conversa</button></div></header>
 
 <section id="fontes">
-<small>Cole aqui o texto de diplomas obtidos de uma fonte oficial. As fontes ficam guardadas apenas neste navegador.</small>
+<small>Notas guardadas apenas neste navegador. Estas notas não são enviadas ao servidor nem utilizadas como fontes jurídicas nas respostas.</small>
 <input id="nome" placeholder="Nome do diploma, data e origem">
 <textarea id="texto" rows="4" placeholder="Texto do diploma ou dos artigos"></textarea>
 <button id="add" type="button">Juntar fonte</button>
