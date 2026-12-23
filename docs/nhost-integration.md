@@ -28,7 +28,7 @@ A primeira consulta de recuperação usa `legal_provisions` e só devolve dispos
 - `legal_versions.verified = true`;
 - `legal_sources.validation_status` corresponde exactamente ao estado de validação configurado.
 
-O estado de validação de fonte ainda não foi escolhido: a tabela `legal_sources` tem zero registos e, por isso, não existe um valor real observado que possamos assumir. A aplicação deverá exigir configuração explícita de `LEGAL_SOURCE_VALIDATION_STATUS`; não inventar `validated`, `approved` ou outro valor.
+O projecto adopta `validated` como estado interno de validação documental. Este é um critério de aplicação, não um valor observado na base de dados nem uma certificação automática: uma fonte só deve receber este estado após revisão documental humana e confirmação da publicação oficial. A variável `LEGAL_SOURCE_VALIDATION_STATUS` pode substituir o valor por omissão quando o fluxo institucional de revisão o exigir.
 
 O estado jurídico do diploma (`legal_acts.status`) é apresentado como metadado e não substitui a validação documental nem a verificação da versão. Estados conhecidos: `draft`, `in_force`, `amended`, `partially_repealed`, `repealed`, `historical`, `under_review`, `unverified`.
 
