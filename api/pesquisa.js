@@ -15,7 +15,7 @@ export default async function handler(req, res) {
     console.error('[api/pesquisa]', error.message);
     return res.status(error.statusCode || 500).json({
       erro: error.statusCode === 503
-        ? error.message
+        ? 'O serviço jurídico ainda não está totalmente configurado. Tente novamente mais tarde.'
         : 'Não foi possível efectuar a pesquisa jurídica.'
     });
   }
