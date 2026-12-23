@@ -45,3 +45,27 @@ test('rejects blank questions without querying the database', async () => {
     /query/
   );
 });
+
+import { getSourceValidationStatus } from '../src/nhost-db.mjs';
+
+test('uses the documented internal validation status when no override is supplied', () => {
+  const previous = process.env.LEGAL_SOURCE_VALIDATION_STATUS;
+  delete process.env.LEGAL_SOURCE_VALIDATION_STATUS;
+  try {
+    assert.equal(getSourceValidationStatus(), 'validated');
+  } finally {
+    if (previous === undefined) delete process.env.LEGAL_SOURCE_VALIDATION_STATUS;
+    else process.env.LEGAL_SOURCE_VALIDATION_STATUS = previous;
+  }
+});
+
+test('allows an explicit validation status override', () => {
+  const previous = process.env.LEGAL_SOURCE_VALIDATION_STATUS;
+  process.env.LEGAL_SOURCE_VALIDATION_STATUS = 'reviewed';
+  try {
+    assert.equal(getSourceValidationStatus(), 'reviewed');
+  } finally {
+    if (previous === undefined) delete process.env.LEGAL_SOURCE_VALIDATION_STATUS;
+    else process.env.LEGAL_SOURCE_VALIDATION_STATUS = previous;
+  }
+});
