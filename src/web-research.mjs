@@ -1,4 +1,15 @@
 const TAVILY_ENDPOINT = 'https://api.tavily.com/search';
+
+function normalizeSourceUrl(value) {
+  if (typeof value !== 'string' || !/^https?:\\/\\//i.test(value)) return null;
+  try {
+    const parsed = new URL(value);
+    if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
 export async function searchWebSources(query, { apiKey = process.env.TAVILY_API_KEY, fetchImpl = fetch, maxResults = 8, timeoutMs = 12000, jurisdiction = 'AO' } = {}) {
   const q = String(query ?? '').trim();
   if (!q) throw new TypeError('query must not be blank');
