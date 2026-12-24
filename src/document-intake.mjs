@@ -77,3 +77,44 @@ export function assertManualValidation(record, reviewer) {
     eligibleForIngestion: false
   });
 }
+
+/**
+ * Downloads an explicitly supplied official PDF into memory for inspection.
+ * Redirects are disabled; no files or database records are written.
+ */
+export async function collectOfficialPdf(url, {
+  fetchImpl = globalThis.fetch,
+  maxBytes = DEFAULT_MAX_BYTES,
+  timeoutMs = 15_000
+} = {}) {
+  if (typeof fetchImpl !== 'function') throw new TypeError('A fetch implementation is required.');
+  let parsed;
+  try { parsed = new URL(url); } catch { throw new TypeError('Invalid document URL.'); }
+  if (parsed.protocol !== 'https:') throw new TypeError('Only HTTPS document URLs are accepted.');
+  if (!OFFICIAL_HOSTS.has(parsed.hostname.toLowerCase())) {
+    throw new TypeError('Document host is not in the official-source allowlist.');
+  }
+
+  const response = await fetchImpl(parsed, {
+    method: 'GET',
+    redirect: 'error',
+    signal: AbortSignal.timeout(timeoutMs),
+    headers: { Accept: 'application/pdf' }
+  });
+  if (!response.ok) throw new Error(`Official document request failed with HTTP ${response.status}.`);
+
+  const contentLength = Number(response.headers.get('content-length'));
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    throw new RangeError('Document exceeds the configured size limit.');
+  }
+  const bytes = Buffer.from(await response.arrayBuffer());
+  return {
+    ...inspectDocumentCandidate({
+      url: parsed.toString(),
+      contentType: response.headers.get('content-type'),
+      bytes,
+      maxBytes
+    }),
+    bytes
+  };
+}
