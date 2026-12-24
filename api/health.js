@@ -5,6 +5,7 @@ export default async function handler(_req, res) {
     databaseConfigured: Boolean(process.env.NHOST_DATABASE_URL),
     legalValidationConfigured: true,
     legalSourceValidationStatus: process.env.LEGAL_SOURCE_VALIDATION_STATUS?.trim() || 'validated',
-    aiConfigured: Boolean(process.env.ANTHROPIC_API_KEY && (process.env.ANTHROPIC_MODEL || process.env.MODEL))
+    aiProvider: 'groq',
+    aiConfigured: Boolean(process.env.GROQ_API_KEY?.trim())
   });
 }
