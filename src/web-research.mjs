@@ -1,4 +1,5 @@
 const TAVILY_ENDPOINT = 'https://api.tavily.com/search';
+const OFFICIAL_ANGOLA_SITES = 'site:diariodarepublica.gov.ao OR site:minjud.gov.ao OR site:tribunalsupremo.ao OR site:imprensanacional.gov.ao';
 
 function normalizeSourceUrl(value) {
   if (typeof value !== 'string' || !value.startsWith('http://') && !value.startsWith('https://')) return null;
@@ -13,9 +14,11 @@ function normalizeSourceUrl(value) {
 
 function classifySource(url) {
   const hostname = new URL(url).hostname.toLowerCase().replace(/\\.$/, '');
-  // A government-domain match is a discovery hint, never proof of legal authenticity.
   if (hostname === 'gov.ao' || hostname.endsWith('.gov.ao')) {
     return { sourceType: 'government_domain', authorityPriority: 0 };
+  }
+  if (hostname === 'tribunalsupremo.ao' || hostname.endsWith('.tribunalsupremo.ao')) {
+    return { sourceType: 'official_institution', authorityPriority: 0 };
   }
   return { sourceType: 'secondary', authorityPriority: 1 };
 }
@@ -27,29 +30,67 @@ export async function searchWebSources(query, { apiKey = process.env.TAVILY_API_
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetchImpl(TAVILY_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ api_key: apiKey.trim(), query: `${q} (jurisdiction: ${jurisdiction})`, search_depth: 'advanced', topic: 'general', max_results: Math.min(10, Math.max(1, maxResults)), include_answer: false, include_raw_content: false }) });
-    if (!response.ok) { const error = new Error(`Web search provider returned HTTP ${response.status}`); error.statusCode = response.status === 429 ? 503 : 502; throw error; }
-    const payload = await response.json();
-    return (Array.isArray(payload.results) ? payload.results : [])
-      .map(item => {
-        const url = normalizeSourceUrl(item?.url);
-        if (!url) return null;
-        return {
-          title: String(item.title ?? '').slice(0, 300),
-          url,
-          excerpt: String(item.content ?? '').slice(0, 3000),
-          publishedAt: item.published_date ?? null,
-          score: Number.isFinite(item.score) ? item.score : null,
-          ...classifySource(url),
-          verification: 'unverified'
-        };
-      })
-      .filter(Boolean)
+    const runSearch = async searchQuery => {
+      const response = await fetchImpl(TAVILY_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          api_key: apiKey.trim(),
+          query: searchQuery,
+          search_depth: 'advanced',
+          topic: 'general',
+          max_results: Math.min(10, Math.max(1, maxResults)),
+          include_answer: false,
+          include_raw_content: false
+        })
+      });
+      if (!response.ok) {
+        const error = new Error(`Web search provider returned HTTP ${response.status}`);
+        error.statusCode = response.status === 429 ? 503 : 502;
+        throw error;
+      }
+      const payload = await response.json();
+      return Array.isArray(payload.results) ? payload.results : [];
+    };
+
+    const generalResults = await runSearch(`${q} (jurisdiction: ${jurisdiction})`);
+    let rawResults = generalResults;
+    const hasOfficialResult = generalResults.some(item => {
+      const url = normalizeSourceUrl(item?.url);
+      return url && classifySource(url).authorityPriority === 0;
+    });
+
+    // If broad search finds no official institution, run a targeted discovery query.
+    // This is a discovery strategy only: every result remains legally unverified.
+    if (!hasOfficialResult && jurisdiction === 'AO') {
+      const officialResults = await runSearch(`${q} Angola ${OFFICIAL_ANGOLA_SITES}`);
+      rawResults = [...generalResults, ...officialResults];
+    }
+
+    const unique = new Map();
+    for (const item of rawResults) {
+      const url = normalizeSourceUrl(item?.url);
+      if (!url || unique.has(url)) continue;
+      unique.set(url, {
+        title: String(item.title ?? '').slice(0, 300),
+        url,
+        excerpt: String(item.content ?? '').slice(0, 3000),
+        publishedAt: item.published_date ?? null,
+        score: Number.isFinite(item.score) ? item.score : null,
+        ...classifySource(url),
+        verification: 'unverified'
+      });
+    }
+
+    return [...unique.values()]
       .sort((a, b) => a.authorityPriority - b.authorityPriority || (b.score ?? 0) - (a.score ?? 0))
       .slice(0, Math.min(10, Math.max(1, maxResults)))
       .map(({ authorityPriority, ...source }) => source);
   } catch (error) {
     if (error.name === 'AbortError') { const timeoutError = new Error('Web search timeout'); timeoutError.statusCode = 504; throw timeoutError; }
     throw error;
-  } finally { clearTimeout(timeout); }
+  } finally {
+    clearTimeout(timeout);
+  }
 }
