@@ -5,7 +5,7 @@ test('rejects blank queries', async () => assert.rejects(searchWebSources(' ', {
 test('reports missing web-search configuration', async () => assert.rejects(searchWebSources('contract', { apiKey: '' }), e => e.code === 'WEB_SEARCH_NOT_CONFIGURED' && e.statusCode === 503));
 test('normalizes safe results and marks them unverified', async () => {
  let request;
- const rows = await searchWebSources('contract', { apiKey: 'x', jurisdiction: 'AO', fetchImpl: async (url, options) => { request = {url, options}; return {ok:true, json:async()=>({results:[{title:'Official source',url:'https://example.gov.ao/a',content:'Text',score:0.8},{url:'javascript:alert(1)'}]})}; } });
+ const rows = await searchWebSources('Official source', { apiKey: 'x', jurisdiction: 'AO', fetchImpl: async (url, options) => { request = {url, options}; return {ok:true, json:async()=>({results:[{title:'Official source',url:'https://example.gov.ao/a',content:'Text',score:0.8},{url:'javascript:alert(1)'}]})}; } });
  assert.equal(request.url, 'https://api.tavily.com/search');
  assert.equal(rows.length, 1);
  assert.equal(rows[0].verification, 'unverified');
@@ -22,13 +22,14 @@ test('drops malformed URL values instead of exposing snippets as links', async (
  assert.deepEqual(rows.map(row => row.url), ['https://diario.gov.ao/lei']);
 });
 test('maps provider rate limiting to 503', async () => assert.rejects(searchWebSources('law', {apiKey:'x',fetchImpl:async()=>({ok:false,status:429})}), e=>e.statusCode===503));
-test('ranks Angolan government-domain results ahead of general media without validating them', async () => {
+test('ranks relevant government sources ahead of relevant secondary sources', async () => {
  const rows = await searchWebSources('Lei do Registo Civil', { apiKey: 'x', fetchImpl: async () => ({ ok: true, json: async () => ({ results: [
-  { title: 'News article', url: 'https://expansao.co.ao/noticia', content: 'News', score: 0.99 },
-  { title: 'Government portal', url: 'https://portal.gov.ao/lei', content: 'Public information', score: 0.4 },
-  { title: 'Another article', url: 'https://example.com/lei', content: 'Article', score: 0.8 }
+  { title: 'Lei do Registo Civil - análise', url: 'https://expansao.co.ao/noticia', content: 'Análise da Lei do Registo Civil', score: 0.99 },
+  { title: 'Lei do Registo Civil', url: 'https://portal.gov.ao/lei', content: 'Diploma sobre registo civil e nascimento', score: 0.4 },
+  { title: 'Código Penal e Processo Penal', url: 'https://tribunalsupremo.ao/codigo-penal.pdf', content: 'Normas penais sem relação com registo civil', score: 0.95 }
  ] }) }) });
- assert.equal(rows[0].title, 'Government portal');
+ assert.equal(rows.length, 2);
+ assert.equal(rows[0].title, 'Lei do Registo Civil');
  assert.equal(rows[0].sourceType, 'government_domain');
  assert.equal(rows[0].verification, 'unverified');
  assert.equal(rows[1].sourceType, 'secondary');
@@ -40,8 +41,8 @@ test('runs an official-source fallback when general search returns only secondar
   requests.push(body.query);
   const official = body.query.includes('site:diariodarepublica.gov.ao');
   return { ok: true, json: async () => ({ results: official
-   ? [{ title: 'Diário da República', url: 'https://diariodarepublica.gov.ao/dr/lei', content: 'Diploma oficial', score: 0.5 }]
-   : [{ title: 'Expansão', url: 'https://expansao.co.ao/lei', content: 'Notícia', score: 0.99 }]
+   ? [{ title: 'Lei do Registo Civil', url: 'https://diariodarepublica.gov.ao/dr/lei', content: 'Diploma que regula o registo civil', score: 0.5 }]
+   : [{ title: 'Lei do Registo Civil - notícia', url: 'https://expansao.co.ao/lei', content: 'Notícia sobre a Lei do Registo Civil', score: 0.99 }]
   }) };
  }});
  assert.equal(requests.length, 2);
@@ -49,4 +50,13 @@ test('runs an official-source fallback when general search returns only secondar
  assert.equal(rows[0].sourceType, 'government_domain');
  assert.equal(rows[0].verification, 'unverified');
  assert.equal(rows.length, 2);
+});
+test('filters an official but topically unrelated penal-code PDF from a civil-registry search', async () => {
+ const rows = await searchWebSources('Lei do Registo Civil', { apiKey: 'x', fetchImpl: async () => ({ ok: true, json: async () => ({ results: [
+  { title: 'ÓRGÃO OFICIAL DA REPÚBLICA DE ANGOLA', url: 'https://tribunalsupremo.ao/codigo-penal.pdf', content: 'Código Penal e do Processo Penal. Disposições sobre crimes e penas.', score: 0.99 },
+  { title: 'Lei do Registo Civil', url: 'https://diariodarepublica.gov.ao/lei-registo-civil.pdf', content: 'Diploma legal que aprova o regime do registo civil.', score: 0.5 }
+ ] }) }) });
+ assert.equal(rows.length, 1);
+ assert.match(rows[0].title, /Registo Civil/);
+ assert.equal(rows[0].sourceType, 'government_domain');
 });

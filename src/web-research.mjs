@@ -1,5 +1,7 @@
 const TAVILY_ENDPOINT = 'https://api.tavily.com/search';
 const OFFICIAL_ANGOLA_SITES = 'site:diariodarepublica.gov.ao OR site:minjud.gov.ao OR site:tribunalsupremo.ao OR site:imprensanacional.gov.ao';
+const MIN_RELEVANCE_SCORE = 0.28;
+const STOP_WORDS = new Set(['a', 'as', 'o', 'os', 'um', 'uma', 'de', 'do', 'da', 'dos', 'das', 'e', 'em', 'no', 'na', 'nos', 'nas', 'para', 'por', 'com', 'ao', 'aos', 'que']);
 
 function normalizeSourceUrl(value) {
   if (typeof value !== 'string' || !value.startsWith('http://') && !value.startsWith('https://')) return null;
@@ -10,6 +12,21 @@ function normalizeSourceUrl(value) {
   } catch {
     return null;
   }
+}
+
+function tokenize(value) {
+  return String(value ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
+    .split(/[^a-z0-9]+/).filter(token => token.length > 1 && !STOP_WORDS.has(token));
+}
+
+function calculateRelevance(query, title, excerpt) {
+  const terms = [...new Set(tokenize(query))];
+  if (!terms.length) return 1;
+  const titleTerms = new Set(tokenize(title));
+  const excerptTerms = new Set(tokenize(excerpt));
+  const titleCoverage = terms.filter(term => titleTerms.has(term)).length / terms.length;
+  const excerptCoverage = terms.filter(term => excerptTerms.has(term)).length / terms.length;
+  return Math.round((titleCoverage * 0.7 + excerptCoverage * 0.3) * 100) / 100;
 }
 
 function classifySource(url) {
@@ -58,11 +75,12 @@ export async function searchWebSources(query, { apiKey = process.env.TAVILY_API_
     let rawResults = generalResults;
     const hasOfficialResult = generalResults.some(item => {
       const url = normalizeSourceUrl(item?.url);
-      return url && classifySource(url).authorityPriority === 0;
+      if (!url) return false;
+      const relevance = calculateRelevance(q, item.title, item.content);
+      return classifySource(url).authorityPriority === 0 && relevance >= MIN_RELEVANCE_SCORE;
     });
 
-    // If broad search finds no official institution, run a targeted discovery query.
-    // This is a discovery strategy only: every result remains legally unverified.
+    // If broad search finds no relevant official institution, run targeted discovery.
     if (!hasOfficialResult && jurisdiction === 'AO') {
       const officialResults = await runSearch(`${q} Angola ${OFFICIAL_ANGOLA_SITES}`);
       rawResults = [...generalResults, ...officialResults];
@@ -72,19 +90,26 @@ export async function searchWebSources(query, { apiKey = process.env.TAVILY_API_
     for (const item of rawResults) {
       const url = normalizeSourceUrl(item?.url);
       if (!url || unique.has(url)) continue;
+      const title = String(item.title ?? '').slice(0, 300);
+      const excerpt = String(item.content ?? '').slice(0, 3000);
+      const relevanceScore = calculateRelevance(q, title, excerpt);
+      // Official origin alone is not enough: discard sources with weak topical overlap.
+      if (relevanceScore < MIN_RELEVANCE_SCORE) continue;
       unique.set(url, {
-        title: String(item.title ?? '').slice(0, 300),
+        title,
         url,
-        excerpt: String(item.content ?? '').slice(0, 3000),
+        excerpt,
         publishedAt: item.published_date ?? null,
         score: Number.isFinite(item.score) ? item.score : null,
+        relevanceScore,
+        relevance: relevanceScore >= 0.65 ? 'high' : 'medium',
         ...classifySource(url),
         verification: 'unverified'
       });
     }
 
     return [...unique.values()]
-      .sort((a, b) => a.authorityPriority - b.authorityPriority || (b.score ?? 0) - (a.score ?? 0))
+      .sort((a, b) => a.authorityPriority - b.authorityPriority || b.relevanceScore - a.relevanceScore || (b.score ?? 0) - (a.score ?? 0))
       .slice(0, Math.min(10, Math.max(1, maxResults)))
       .map(({ authorityPriority, ...source }) => source);
   } catch (error) {
