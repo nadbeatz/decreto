@@ -22,8 +22,9 @@ export function getDatabase() {
   return pool;
 }
 
-// Estado documental adoptado pelo projecto: só fontes explicitamente validadas.
-// Pode ser substituído por configuração de ambiente, mas nunca fica vazio.
+// Só aceitar um estado documental quando estiver explicitamente configurado.
+// Sem configuração, a pesquisa não pode considerar fontes validadas.
 export function getSourceValidationStatus() {
-  return process.env.LEGAL_SOURCE_VALIDATION_STATUS?.trim() || 'validated';
+  const status = process.env.LEGAL_SOURCE_VALIDATION_STATUS?.trim();
+  return status || null;
 }
