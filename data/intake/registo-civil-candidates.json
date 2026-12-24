@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "jurisdiction": "AO",
+  "collection": "registo-civil",
+  "policy": {
+    "defaultStatus": "pending",
+    "automaticValidation": false,
+    "automaticDatabaseWrites": false,
+    "allowSecondarySourcesAsOfficial": false
+  },
+  "candidates": [
+    {
+      "candidateId": "AO-LEI-6-15-2015",
+      "actType": "Lei",
+      "actNumber": "6/15",
+      "publicationDate": "2015-05-08",
+      "title": "Lei da Simplificação do Registo de Nascimento",
+      "topic": "Registo Civil",
+      "status": "pending_official_copy",
+      "officialSourcePortal": "https://www.diariodarepublica.gov.ao/",
+      "secondaryReference": "https://lex.ao/docs/assembleia-nacional/2015/lei-n-o-6-15-de-08-de-maio/",
+      "officialDocumentUrl": null,
+      "officialGazetteIssue": "I Série, n.º 65",
+      "officialGazettePage": "1861",
+      "validationRequired": [
+        "obter exemplar no portal oficial ou Imprensa Nacional",
+        "confirmar número, data, série, número da edição e página",
+        "comparar o texto integral e a paginação",
+        "identificar alterações, rectificações e revogações posteriores",
+        "revisão jurídica humana antes de qualquer ingestão"
+      ]
+    },
+    {
+      "candidateId": "AO-LEI-4-21-2021",
+      "actType": "Lei",
+      "actNumber": "4/21",
+      "publicationDate": "2021-02-01",
+      "title": "Lei que altera o artigo 11.º da Lei n.º 6/15",
+      "topic": "Registo Civil",
+      "status": "pending_official_copy",
+      "officialSourcePortal": "https://www.diariodarepublica.gov.ao/",
+      "secondaryReference": "https://lex.ao/docs/assembleia-nacional/2021/lei-n-o-4-21-de-01-de-fevereiro/",
+      "officialDocumentUrl": null,
+      "officialGazetteIssue": "I Série, n.º 21",
+      "officialGazettePage": "1713",
+      "validationRequired": [
+        "obter exemplar no portal oficial ou Imprensa Nacional",
+        "confirmar número, data, série, número da edição e página",
+        "comparar o texto integral e a paginação",
+        "confirmar exactamente a redacção alteradora do artigo 11.º",
+        "identificar alterações, rectificações e revogações posteriores",
+        "revisão jurídica humana antes de qualquer ingestão"
+      ]
+    }
+  ]
+}
