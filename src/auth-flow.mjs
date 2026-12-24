@@ -1,3 +1,5 @@
+export const OAUTH_REDIRECT_URL = 'https://decreto-pi.vercel.app/';
+
 export function readOAuthCallback(search) {
   const params = new URLSearchParams(search);
   return {
