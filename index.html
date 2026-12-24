@@ -55,7 +55,7 @@ label{display:block;margin-bottom:6px}
 <script type="module">
 import { createClient } from "https://esm.sh/@nhost/nhost-js";
 import { generatePKCEPair } from "https://esm.sh/@nhost/nhost-js/auth";
-import { readOAuthCallback, takePKCEVerifier } from "./src/auth-flow.mjs";
+import { OAUTH_REDIRECT_URL, readOAuthCallback, takePKCEVerifier } from "./src/auth-flow.mjs";
 const $=id=>document.getElementById(id);
 let docs=[],hist=[],ctl=null;
 try{docs=JSON.parse(localStorage.getItem('fontes'))||[]}catch(e){}
@@ -155,7 +155,7 @@ loginButton.addEventListener("click", async () => {
   try {
     const { verifier, challenge } = await generatePKCEPair();
     window.localStorage.setItem("nhost_pkce_verifier", verifier);
-    const redirectTo = window.location.origin + "/";
+    const redirectTo = OAUTH_REDIRECT_URL;
     const url = nhost.auth.signInProviderURL("github", { redirectTo, codeChallenge: challenge });
     window.location.assign(url);
   } catch (error) {
