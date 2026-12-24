@@ -17,7 +17,7 @@ test('drops malformed URL values instead of exposing snippets as links', async (
   { title: 'Protocol-relative URL', url: '//diario.gov.ao/lei', content: 'snippet' },
   { title: 'Missing host', url: 'https://', content: 'snippet' },
   { title: 'Credential URL', url: 'https://user:pass@diario.gov.ao/lei', content: 'snippet' },
-  { title: 'Valid official URL', url: 'https://diario.gov.ao/lei', content: 'snippet' }
+  { title: 'Law on civil registration', url: 'https://diario.gov.ao/lei', content: 'Official law concerning civil registration', score: 0.8 }
  ] }) }) });
  assert.deepEqual(rows.map(row => row.url), ['https://diario.gov.ao/lei']);
 });
