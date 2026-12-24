@@ -1,4 +1,15 @@
 const TAVILY_ENDPOINT = 'https://api.tavily.com/search';
+
+function normalizeSourceUrl(value) {
+  if (typeof value !== 'string' || !value.startsWith('http://') && !value.startsWith('https://')) return null;
+  try {
+    const parsed = new URL(value);
+    if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
 export async function searchWebSources(query, { apiKey = process.env.TAVILY_API_KEY, fetchImpl = fetch, maxResults = 8, timeoutMs = 12000, jurisdiction = 'AO' } = {}) {
   const q = String(query ?? '').trim();
   if (!q) throw new TypeError('query must not be blank');
@@ -9,7 +20,7 @@ export async function searchWebSources(query, { apiKey = process.env.TAVILY_API_
     const response = await fetchImpl(TAVILY_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ api_key: apiKey.trim(), query: `${q} (jurisdiction: ${jurisdiction})`, search_depth: 'advanced', topic: 'general', max_results: Math.min(10, Math.max(1, maxResults)), include_answer: false, include_raw_content: false }) });
     if (!response.ok) { const error = new Error(`Web search provider returned HTTP ${response.status}`); error.statusCode = response.status === 429 ? 503 : 502; throw error; }
     const payload = await response.json();
-    return (Array.isArray(payload.results) ? payload.results : []).filter(item => typeof item.url === 'string' && /^https?:\/\//i.test(item.url)).slice(0, 10).map(item => ({ title: String(item.title ?? '').slice(0, 300), url: item.url, excerpt: String(item.content ?? '').slice(0, 3000), publishedAt: item.published_date ?? null, score: Number.isFinite(item.score) ? item.score : null, verification: 'unverified' }));
+    return (Array.isArray(payload.results) ? payload.results : []).map(item => ({ item, url: normalizeSourceUrl(item?.url) })).filter(entry => entry.url).slice(0, 10).map(({ item, url }) => ({ title: String(item.title ?? '').slice(0, 300), url, excerpt: String(item.content ?? '').slice(0, 3000), publishedAt: item.published_date ?? null, score: Number.isFinite(item.score) ? item.score : null, verification: 'unverified' }));
   } catch (error) {
     if (error.name === 'AbortError') { const timeoutError = new Error('Web search timeout'); timeoutError.statusCode = 504; throw timeoutError; }
     throw error;

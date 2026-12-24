@@ -11,4 +11,15 @@ test('normalizes safe results and marks them unverified', async () => {
  assert.equal(rows[0].verification, 'unverified');
  assert.match(request.options.body, /jurisdiction: AO/);
 });
+test('drops malformed URL values instead of exposing snippets as links', async () => {
+ const rows = await searchWebSources('law', { apiKey: 'x', fetchImpl: async () => ({ ok: true, json: async () => ({ results: [
+  { title: 'Bad text URL', url: 'Diário da República - publicação oficial', content: 'snippet' },
+  { title: 'Protocol-relative URL', url: '//diario.gov.ao/lei', content: 'snippet' },
+  { title: 'Missing host', url: 'https://', content: 'snippet' },
+  { title: 'Credential URL', url: 'https://user:pass@diario.gov.ao/lei', content: 'snippet' },
+  { title: 'Valid official URL', url: 'https://diario.gov.ao/lei', content: 'snippet' }
+ ] }) }) });
+ assert.deepEqual(rows.map(row => row.url), ['https://diario.gov.ao/lei']);
+});
+
 test('maps provider rate limiting to 503', async () => assert.rejects(searchWebSources('law', {apiKey:'x',fetchImpl:async()=>({ok:false,status:429})}), e=>e.statusCode===503));
