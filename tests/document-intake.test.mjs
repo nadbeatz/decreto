@@ -37,7 +37,7 @@ test('rejects non-PDF content types and invalid PDF signatures', () => {
     url: 'https://www.diariodarepublica.gov.ao/documento.pdf',
     contentType: 'text/html',
     bytes: pdf
-  }), /PDF/);
+  }), /application\/pdf/);
   assert.throws(() => inspectDocumentCandidate({
     url: 'https://www.diariodarepublica.gov.ao/documento.pdf',
     contentType: 'application/pdf',
