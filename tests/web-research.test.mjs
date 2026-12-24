@@ -21,5 +21,15 @@ test('drops malformed URL values instead of exposing snippets as links', async (
  ] }) }) });
  assert.deepEqual(rows.map(row => row.url), ['https://diario.gov.ao/lei']);
 });
-
 test('maps provider rate limiting to 503', async () => assert.rejects(searchWebSources('law', {apiKey:'x',fetchImpl:async()=>({ok:false,status:429})}), e=>e.statusCode===503));
+test('ranks Angolan government-domain results ahead of general media without validating them', async () => {
+ const rows = await searchWebSources('Lei do Registo Civil', { apiKey: 'x', fetchImpl: async () => ({ ok: true, json: async () => ({ results: [
+  { title: 'News article', url: 'https://expansao.co.ao/noticia', content: 'News', score: 0.99 },
+  { title: 'Government portal', url: 'https://portal.gov.ao/lei', content: 'Public information', score: 0.4 },
+  { title: 'Another article', url: 'https://example.com/lei', content: 'Article', score: 0.8 }
+ ] }) }) });
+ assert.equal(rows[0].title, 'Government portal');
+ assert.equal(rows[0].sourceType, 'government_domain');
+ assert.equal(rows[0].verification, 'unverified');
+ assert.equal(rows[1].sourceType, 'secondary');
+});
