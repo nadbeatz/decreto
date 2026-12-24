@@ -33,3 +33,20 @@ test('ranks Angolan government-domain results ahead of general media without val
  assert.equal(rows[0].verification, 'unverified');
  assert.equal(rows[1].sourceType, 'secondary');
 });
+test('runs an official-source fallback when general search returns only secondary sources', async () => {
+ const requests = [];
+ const rows = await searchWebSources('Lei do Registo Civil', { apiKey: 'x', fetchImpl: async (_url, options) => {
+  const body = JSON.parse(options.body);
+  requests.push(body.query);
+  const official = body.query.includes('site:diariodarepublica.gov.ao');
+  return { ok: true, json: async () => ({ results: official
+   ? [{ title: 'Diário da República', url: 'https://diariodarepublica.gov.ao/dr/lei', content: 'Diploma oficial', score: 0.5 }]
+   : [{ title: 'Expansão', url: 'https://expansao.co.ao/lei', content: 'Notícia', score: 0.99 }]
+  }) };
+ }});
+ assert.equal(requests.length, 2);
+ assert.match(requests[1], /site:diariodarepublica.gov.ao/);
+ assert.equal(rows[0].sourceType, 'government_domain');
+ assert.equal(rows[0].verification, 'unverified');
+ assert.equal(rows.length, 2);
+});
