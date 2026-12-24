@@ -48,11 +48,11 @@ test('rejects blank questions without querying the database', async () => {
 
 import { getSourceValidationStatus } from '../src/nhost-db.mjs';
 
-test('uses the documented internal validation status when no override is supplied', () => {
+test('does not assume a source is validated when no override is supplied', () => {
   const previous = process.env.LEGAL_SOURCE_VALIDATION_STATUS;
   delete process.env.LEGAL_SOURCE_VALIDATION_STATUS;
   try {
-    assert.equal(getSourceValidationStatus(), 'validated');
+    assert.equal(getSourceValidationStatus(), null);
   } finally {
     if (previous === undefined) delete process.env.LEGAL_SOURCE_VALIDATION_STATUS;
     else process.env.LEGAL_SOURCE_VALIDATION_STATUS = previous;
