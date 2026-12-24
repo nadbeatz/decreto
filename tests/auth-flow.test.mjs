@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readOAuthCallback, takePKCEVerifier } from '../src/auth-flow.mjs';
+import { OAUTH_REDIRECT_URL, readOAuthCallback, takePKCEVerifier } from '../src/auth-flow.mjs';
+
+test('uses the canonical production URL for Nhost OAuth redirects', () => {
+  assert.equal(OAUTH_REDIRECT_URL, 'https://decreto-pi.vercel.app/');
+});
 
 test('reads the authorization code from the Nhost redirect', () => {
   assert.deepEqual(readOAuthCallback('?code=sample-code'), {
