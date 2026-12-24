@@ -17,7 +17,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:8px;pad
 h1{font-size:1.6rem;margin:0}h1 span{color:var(--red)}
 button,textarea,input{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:3px;padding:8px 12px}
 button{cursor:pointer}button.go{background:var(--red);border-color:var(--red);color:var(--on)}
-button:disabled{opacity:.5}
+button:disabled{opacity:.5}#auth{display:flex;align-items:center;gap:8px}#auth-status{font:12px/1.3 system-ui;color:var(--mute)}button.auth{font:13px/1.2 system-ui;padding:7px 10px;border-color:var(--red)}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 #lw{display:none}#fontes{display:none;border-bottom:1px solid var(--line);padding:10px 0;max-height:55%;overflow:auto}
 #fontes input,#fontes textarea{width:100%;margin-bottom:6px}
@@ -34,7 +34,7 @@ label{display:block;margin-bottom:6px}
 </style>
 </head>
 <body>
-<header><h1>decreto<span>.ao</span></h1><div><button id="bf" type="button">Fontes (0)</button> <button id="novo" type="button">Nova conversa</button></div></header>
+<header><h1>decreto<span>.ao</span></h1><div id="auth"><span id="auth-status" aria-live="polite">Sessão não iniciada</span><button class="auth" id="github-login" type="button">Entrar com GitHub</button><button class="auth" id="github-logout" type="button" hidden>Sair</button></div><div><button id="bf" type="button">Fontes (0)</button> <button id="novo" type="button">Nova conversa</button></div></header>
 
 <section id="fontes">
 <small>Notas guardadas apenas neste navegador. Estas notas não são enviadas ao servidor nem utilizadas como fontes jurídicas nas respostas.</small>
@@ -52,7 +52,10 @@ label{display:block;margin-bottom:6px}
 <small>Plataforma independente de informação e pesquisa jurídica sobre o Direito angolano. Não representa nem substitui os órgãos oficiais. Consulte e confirme os diplomas, as alterações e a respectiva vigência nas publicações oficiais.</small>
 </footer>
 
-<script>
+<script type="module">
+import { createClient } from "https://esm.sh/@nhost/nhost-js";
+import { generatePKCEPair } from "https://esm.sh/@nhost/nhost-js/auth";
+import { readOAuthCallback, takePKCEVerifier } from "./src/auth-flow.mjs";
 const $=id=>document.getElementById(id);
 let docs=[],hist=[],ctl=null;
 try{docs=JSON.parse(localStorage.getItem('fontes'))||[]}catch(e){}
@@ -119,6 +122,69 @@ $('bf').onclick=()=>{const s=$('fontes').style;s.display=s.display==='block'?'no
 $('add').onclick=()=>{const n=$('nome').value.trim(),t=$('texto').value.trim();if(!n||!t)return;docs.push({n,t});$('nome').value=$('texto').value='';guardar();lista()};
 $('novo').onclick=()=>{if(ctl)ctl.abort();ctl=null;$('env').disabled=false;hist=[];inicio()};
 lista();inicio();
+
+const nhost = createClient({ subdomain: "bokprderelszhcmvlbat", region: "eu-central-1" });
+const loginButton = $("github-login");
+const logoutButton = $("github-logout");
+const authStatus = $("auth-status");
+
+function renderAuth(session) {
+  const authenticated = Boolean(session?.accessToken);
+  loginButton.hidden = authenticated;
+  logoutButton.hidden = !authenticated;
+  authStatus.textContent = authenticated
+    ? "Sessão iniciada" + (session.user?.displayName ? ": " + session.user.displayName : "")
+    : "Sessão não iniciada";
+}
+
+async function handleOAuthCallback() {
+  const callback = readOAuthCallback(window.location.search);
+  if (callback.error) {
+    throw new Error("Autenticação GitHub cancelada ou recusada: " + callback.error);
+  }
+  if (!callback.code) return;
+  const codeVerifier = takePKCEVerifier(window.localStorage);
+  if (!codeVerifier) throw new Error("Não foi possível validar o retorno de autenticação. Inicie novamente.");
+  await nhost.auth.tokenExchange({ code: callback.code, codeVerifier });
+  window.history.replaceState({}, document.title, window.location.pathname);
+}
+
+loginButton.addEventListener("click", async () => {
+  loginButton.disabled = true;
+  authStatus.textContent = "A preparar autenticação…";
+  try {
+    const { verifier, challenge } = await generatePKCEPair();
+    window.localStorage.setItem("nhost_pkce_verifier", verifier);
+    const redirectTo = window.location.origin + "/";
+    const url = nhost.auth.signInProviderURL("github", { redirectTo, codeChallenge: challenge });
+    window.location.assign(url);
+  } catch (error) {
+    authStatus.textContent = error instanceof Error ? error.message : "Não foi possível iniciar sessão.";
+    loginButton.disabled = false;
+  }
+});
+
+logoutButton.addEventListener("click", async () => {
+  logoutButton.disabled = true;
+  try {
+    const session = nhost.getUserSession();
+    if (session?.refreshToken) await nhost.auth.signOut({ refreshToken: session.refreshToken });
+    nhost.clearSession();
+    renderAuth(null);
+  } catch (error) {
+    authStatus.textContent = error instanceof Error ? error.message : "Não foi possível terminar sessão.";
+  } finally {
+    logoutButton.disabled = false;
+  }
+});
+
+try {
+  await handleOAuthCallback();
+  renderAuth(nhost.getUserSession());
+} catch (error) {
+  authStatus.textContent = error instanceof Error ? error.message : "Falha na autenticação.";
+  window.history.replaceState({}, document.title, window.location.pathname);
+}
 
 </script>
 </body>
