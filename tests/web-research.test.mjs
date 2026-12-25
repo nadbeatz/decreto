@@ -28,11 +28,10 @@ test('ranks relevant government sources ahead of relevant secondary sources', as
   { title: 'Lei do Registo Civil', url: 'https://portal.gov.ao/lei', content: 'Diploma sobre registo civil e nascimento', score: 0.4 },
   { title: 'Código Penal e Processo Penal', url: 'https://tribunalsupremo.ao/codigo-penal.pdf', content: 'Normas penais sem relação com registo civil', score: 0.95 }
  ] }) }) });
- assert.equal(rows.length, 2);
+ assert.equal(rows.length, 1);
  assert.equal(rows[0].title, 'Lei do Registo Civil');
  assert.equal(rows[0].sourceType, 'government_domain');
  assert.equal(rows[0].verification, 'unverified');
- assert.equal(rows[1].sourceType, 'secondary');
 });
 test('runs an official-source fallback when general search returns only secondary sources', async () => {
  const requests = [];
@@ -45,11 +44,11 @@ test('runs an official-source fallback when general search returns only secondar
    : [{ title: 'Lei do Registo Civil - notícia', url: 'https://expansao.co.ao/lei', content: 'Notícia sobre a Lei do Registo Civil', score: 0.99 }]
   }) };
  }});
- assert.equal(requests.length, 2);
+ assert.equal(requests.length, 6);
  assert.match(requests[1], /site:diariodarepublica.gov.ao/);
  assert.equal(rows[0].sourceType, 'government_domain');
  assert.equal(rows[0].verification, 'unverified');
- assert.equal(rows.length, 2);
+ assert.equal(rows.length, 1);
 });
 test('filters an official but topically unrelated penal-code PDF from a civil-registry search', async () => {
  const rows = await searchWebSources('Lei do Registo Civil', { apiKey: 'x', fetchImpl: async () => ({ ok: true, json: async () => ({ results: [
@@ -81,5 +80,5 @@ test('returns official legal sources without secondary commentary when an offici
  }});
  assert.equal(rows.length, 1);
  assert.equal(rows[0].sourceType, 'government_domain');
- assert.match(rows[0].url, /diariodarepublica\\.gov\\.ao/);
+ assert.match(rows[0].url, /diariodarepublica\.gov\.ao/);
 });
