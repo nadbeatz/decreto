@@ -29,11 +29,13 @@ function calculateRelevance(query, title, excerpt) {
   return Math.round((titleCoverage * 0.7 + excerptCoverage * 0.3) * 100) / 100;
 }
 
-function matchesQueryAnchors(query, title, excerpt) {
+function matchesQueryAnchors(query, title, url) {
   const anchors = [...new Set(tokenize(query))].filter(term => term.length >= 6);
   if (!anchors.length) return true;
-  const documentTerms = new Set([...tokenize(title), ...tokenize(excerpt)]);
-  return anchors.every(term => documentTerms.has(term));
+  // Distinctive legal subject terms must identify the document itself (title/path),
+  // not merely appear as incidental references in its body text.
+  const documentIdentityTerms = new Set([...tokenize(title), ...tokenize(decodeURIComponent(new URL(url).pathname))]);
+  return anchors.every(term => documentIdentityTerms.has(term));
 }
 
 function classifySource(url) {
@@ -86,10 +88,9 @@ export async function searchWebSources(query, { apiKey = process.env.TAVILY_API_
       const title = String(item.title ?? '');
       const excerpt = String(item.content ?? '');
       const relevance = calculateRelevance(q, title, excerpt);
-      return classifySource(url).authorityPriority === 0 && relevance >= MIN_RELEVANCE_SCORE && matchesQueryAnchors(q, title, excerpt);
+      return classifySource(url).authorityPriority === 0 && relevance >= MIN_RELEVANCE_SCORE && matchesQueryAnchors(q, title, url);
     });
 
-    // If broad search finds no relevant official institution, run targeted discovery.
     if (!hasOfficialResult && jurisdiction === 'AO') {
       const officialResults = await runSearch(`${q} Angola ${OFFICIAL_ANGOLA_SITES}`);
       rawResults = [...generalResults, ...officialResults];
@@ -102,8 +103,7 @@ export async function searchWebSources(query, { apiKey = process.env.TAVILY_API_
       const title = String(item.title ?? '').slice(0, 300);
       const excerpt = String(item.content ?? '').slice(0, 3000);
       const relevanceScore = calculateRelevance(q, title, excerpt);
-      // A source must match both the general query and its distinctive legal subject terms.
-      if (relevanceScore < MIN_RELEVANCE_SCORE || !matchesQueryAnchors(q, title, excerpt)) continue;
+      if (relevanceScore < MIN_RELEVANCE_SCORE || !matchesQueryAnchors(q, title, url)) continue;
       unique.set(url, {
         title,
         url,

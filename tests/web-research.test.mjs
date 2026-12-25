@@ -53,18 +53,17 @@ test('runs an official-source fallback when general search returns only secondar
 });
 test('filters an official but topically unrelated penal-code PDF from a civil-registry search', async () => {
  const rows = await searchWebSources('Lei do Registo Civil', { apiKey: 'x', fetchImpl: async () => ({ ok: true, json: async () => ({ results: [
-  { title: 'ÓRGÃO OFICIAL DA REPÚBLICA DE ANGOLA', url: 'https://tribunalsupremo.ao/codigo-penal.pdf', content: 'Código Penal e do Processo Penal. Disposições sobre crimes e penas.', score: 0.99 },
-  { title: 'Código Civil', url: 'https://tribunalsupremo.ao/codigo-civil.pdf', content: 'Código Civil, legislação civil e aplicação do código.', score: 0.9 },
+  { title: 'ÓRGÃO OFICIAL DA REPÚBLICA DE ANGOLA', url: 'https://tribunalsupremo.ao/codigo-penal.pdf', content: '11 de Maio, artigos sobre crimes e penas. Registo de nascimento inexistente e registo civil.', score: 0.99 },
   { title: 'Lei do Registo Civil', url: 'https://diariodarepublica.gov.ao/lei-registo-civil.pdf', content: 'Diploma legal que aprova o regime do registo civil.', score: 0.5 }
  ] }) }) });
  assert.equal(rows.length, 1);
  assert.match(rows[0].title, /Registo Civil/);
  assert.equal(rows[0].sourceType, 'government_domain');
 });
-test('requires distinctive query terms, not only a broad shared word such as civil', async () => {
+test('rejects incidental query mentions when the document title and URL identify another law', async () => {
  const rows = await searchWebSources('Lei do Registo Civil', { apiKey: 'x', fetchImpl: async () => ({ ok: true, json: async () => ({ results: [
-  { title: 'Código Civil', url: 'https://tribunalsupremo.ao/codigo-civil.pdf', content: 'Código Civil e legislação civil.', score: 0.99 },
-  { title: 'Lei do Registo Civil', url: 'https://diariodarepublica.gov.ao/registo-civil.pdf', content: 'Regime jurídico do registo civil.', score: 0.6 }
+  { title: 'ÓRGÃO OFICIAL DA REPÚBLICA DE ANGOLA', url: 'https://tribunalsupremo.ao/2026/06/codigo-penal-processo-penal.pdf', content: 'Código Penal. Registo de nascimento inexistente e registo civil são mencionados incidentalmente.', score: 0.99 },
+  { title: 'Lei do Registo Civil', url: 'https://diariodarepublica.gov.ao/lei-registo-civil.pdf', content: 'Diploma legal que aprova o regime do registo civil.', score: 0.5 }
  ] }) }) });
  assert.equal(rows.length, 1);
  assert.match(rows[0].title, /Registo Civil/);
