@@ -22,7 +22,11 @@ export function getOAuthRedirectUrl(env = {}) {
   return parsed.toString();
 }
 
-// Backwards-compatible canonical production URL for existing consumers/tests.
+export function getPublicRuntimeConfig(env = {}) {
+  return { oauthRedirectUrl: getOAuthRedirectUrl(env) };
+}
+
+// Safe fallback for rendering before the public runtime config has loaded.
 export const OAUTH_REDIRECT_URL = getOAuthRedirectUrl();
 
 export function readOAuthCallback(search) {
