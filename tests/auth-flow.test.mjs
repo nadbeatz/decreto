@@ -1,9 +1,43 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OAUTH_REDIRECT_URL, readOAuthCallback, takePKCEVerifier } from '../src/auth-flow.mjs';
+import { OAUTH_REDIRECT_URL, getOAuthRedirectUrl, readOAuthCallback, takePKCEVerifier } from '../src/auth-flow.mjs';
 
-test('uses the canonical production URL for Nhost OAuth redirects', () => {
+test('uses the canonical production URL by default', () => {
   assert.equal(OAUTH_REDIRECT_URL, 'https://decreto-pi.vercel.app/');
+});
+
+test('accepts an explicit HTTPS production redirect URL', () => {
+  assert.equal(
+    getOAuthRedirectUrl({ NHOST_OAUTH_REDIRECT_URL: 'https://decreto.ao/' }),
+    'https://decreto.ao/'
+  );
+});
+
+test('allows localhost HTTP only for local development', () => {
+  assert.equal(
+    getOAuthRedirectUrl({ NHOST_OAUTH_REDIRECT_URL: 'http://localhost:3000/' }),
+    'http://localhost:3000/'
+  );
+});
+
+test('rejects non-HTTPS redirect URLs', () => {
+  assert.throws(
+    () => getOAuthRedirectUrl({ NHOST_OAUTH_REDIRECT_URL: 'http://decreto.ao/' }),
+    /HTTPS/
+  );
+});
+
+test('rejects redirect URLs with credentials, query strings or fragments', () => {
+  for (const value of [
+    'https://user:pass@decreto.ao/',
+    'https://decreto.ao/?next=/admin',
+    'https://decreto.ao/#callback'
+  ]) {
+    assert.throws(
+      () => getOAuthRedirectUrl({ NHOST_OAUTH_REDIRECT_URL: value }),
+      /must not contain/
+    );
+  }
 });
 
 test('reads the authorization code from the Nhost redirect', () => {
