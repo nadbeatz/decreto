@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OAUTH_REDIRECT_URL, getOAuthRedirectUrl, readOAuthCallback, takePKCEVerifier } from '../src/auth-flow.mjs';
+import { OAUTH_REDIRECT_URL, getOAuthRedirectUrl, getPublicRuntimeConfig, readOAuthCallback, takePKCEVerifier } from '../src/auth-flow.mjs';
+
+test('returns the configured OAuth redirect URL from public runtime config', () => {
+  assert.deepEqual(
+    getPublicRuntimeConfig({ NHOST_OAUTH_REDIRECT_URL: 'https://decreto.ao/' }),
+    { oauthRedirectUrl: 'https://decreto.ao/' }
+  );
+});
 
 test('uses the canonical production URL by default', () => {
   assert.equal(OAUTH_REDIRECT_URL, 'https://decreto-pi.vercel.app/');
