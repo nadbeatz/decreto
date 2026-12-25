@@ -3,6 +3,7 @@
 ## Componentes actuais
 
 - O browser carrega o SDK JavaScript do Nhost e cria o cliente com o subdomínio público e região.
+- A rota pública `GET /api/config` entrega apenas o endereço OAuth validado a partir da variável de ambiente de servidor; não expõe segredos.
 - O login usa o provider GitHub através de Nhost Auth.
 - O browser cria um par PKCE, guarda temporariamente o verifier em `localStorage` e envia o challenge ao Nhost.
 - O provider redirecciona para `NHOST_OAUTH_REDIRECT_URL`; o Nhost tem de ter a mesma URL exacta permitida em Auth > Redirect URLs.
@@ -32,7 +33,7 @@
 
 ## Configuração da Vercel e Nhost
 
-1. Na Vercel, definir `NHOST_OAUTH_REDIRECT_URL` com a URL canónica HTTPS final.
+1. Na Vercel, definir `NHOST_OAUTH_REDIRECT_URL` com a URL canónica HTTPS final. O frontend obtém este valor por `GET /api/config`, em tempo de execução; não depende de variáveis `VITE_` nem de rebuild para o ler.
 2. No Nhost, adicionar exactamente a mesma URL em Auth > Redirect URLs. Esquema, hostname, caminho e barra final têm de coincidir.
 3. Confirmar o callback OAuth GitHub configurado no provider Nhost de acordo com as instruções do painel Nhost; não usar a URL da Vercel como callback do GitHub salvo quando o painel explicitamente o exigir.
 4. Definir as variáveis de servidor: `NHOST_DATABASE_URL`, `LEGAL_SOURCE_VALIDATION_STATUS`, `GROQ_API_KEY`, `GROQ_MODEL`, `TAVILY_API_KEY`.
@@ -41,7 +42,7 @@
 
 ## Vercel runtime
 
-O projecto é uma aplicação Node.js ESM, com handlers em `api/*.js` e módulos partilhados em `src/*.mjs`. Não há runtime Python nesta árvore. `vercel.json` configura os handlers JavaScript e permite 60 segundos para operações de pesquisa e streaming, sujeito ao limite do plano Vercel.
+O projecto é uma aplicação Node.js ESM, com handlers em `api/*.js` e módulos partilhados em `src/*.mjs`. Não há runtime Python nesta árvore. `vercel.json` configura os handlers JavaScript. O limite de duração deve respeitar o máximo disponibilizado pelo plano e pelas opções de Fluid Compute da conta; não se deve assumir que um valor maior é aceite no plano Hobby.
 
 ## Âmbito e dados
 
