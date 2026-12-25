@@ -68,3 +68,18 @@ test('rejects incidental query mentions when the document title and URL identify
  assert.equal(rows.length, 1);
  assert.match(rows[0].title, /Registo Civil/);
 });
+
+test('returns official legal sources without secondary commentary when an official match exists', async () => {
+ const rows = await searchWebSources('Lei do Registo Civil', { apiKey: 'x', fetchImpl: async (_url, options) => {
+  const query = JSON.parse(options.body).query;
+  return { ok: true, json: async () => ({ results: query.includes('site:diariodarepublica.gov.ao')
+   ? [{ title: 'Lei do Registo Civil', url: 'https://diariodarepublica.gov.ao/dr/i-serie/lei-registo-civil.pdf', content: 'Diploma oficial sobre registo civil.', score: 0.6 }]
+   : query.includes('jurisdiction')
+    ? [{ title: 'Angola: Código do Registo Civil', url: 'https://citizenshiprightafrica.org/angola-codigo-registo-civil', content: 'Análise secundária do diploma.', score: 0.99 }]
+    : []
+  }) };
+ }});
+ assert.equal(rows.length, 1);
+ assert.equal(rows[0].sourceType, 'government_domain');
+ assert.match(rows[0].url, /diariodarepublica\\.gov\\.ao/);
+});
