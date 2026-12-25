@@ -29,6 +29,13 @@ function calculateRelevance(query, title, excerpt) {
   return Math.round((titleCoverage * 0.7 + excerptCoverage * 0.3) * 100) / 100;
 }
 
+function matchesQueryAnchors(query, title, excerpt) {
+  const anchors = [...new Set(tokenize(query))].filter(term => term.length >= 6);
+  if (!anchors.length) return true;
+  const documentTerms = new Set([...tokenize(title), ...tokenize(excerpt)]);
+  return anchors.every(term => documentTerms.has(term));
+}
+
 function classifySource(url) {
   const hostname = new URL(url).hostname.toLowerCase().replace(/\\.$/, '');
   if (hostname === 'gov.ao' || hostname.endsWith('.gov.ao')) {
@@ -76,8 +83,10 @@ export async function searchWebSources(query, { apiKey = process.env.TAVILY_API_
     const hasOfficialResult = generalResults.some(item => {
       const url = normalizeSourceUrl(item?.url);
       if (!url) return false;
-      const relevance = calculateRelevance(q, item.title, item.content);
-      return classifySource(url).authorityPriority === 0 && relevance >= MIN_RELEVANCE_SCORE;
+      const title = String(item.title ?? '');
+      const excerpt = String(item.content ?? '');
+      const relevance = calculateRelevance(q, title, excerpt);
+      return classifySource(url).authorityPriority === 0 && relevance >= MIN_RELEVANCE_SCORE && matchesQueryAnchors(q, title, excerpt);
     });
 
     // If broad search finds no relevant official institution, run targeted discovery.
@@ -93,8 +102,8 @@ export async function searchWebSources(query, { apiKey = process.env.TAVILY_API_
       const title = String(item.title ?? '').slice(0, 300);
       const excerpt = String(item.content ?? '').slice(0, 3000);
       const relevanceScore = calculateRelevance(q, title, excerpt);
-      // Official origin alone is not enough: discard sources with weak topical overlap.
-      if (relevanceScore < MIN_RELEVANCE_SCORE) continue;
+      // A source must match both the general query and its distinctive legal subject terms.
+      if (relevanceScore < MIN_RELEVANCE_SCORE || !matchesQueryAnchors(q, title, excerpt)) continue;
       unique.set(url, {
         title,
         url,
