@@ -92,7 +92,8 @@ export async function searchWebSources(query, { apiKey = process.env.TAVILY_API_
     });
 
     if (!hasOfficialResult && jurisdiction === 'AO') {
-      const officialBatches = await Promise.all(OFFICIAL_ANGOLA_SITES.map(site => runSearch(`${q} Angola ${site}`)));\n      rawResults = [...generalResults, ...officialBatches.flat()];
+      const officialBatches = await Promise.all(OFFICIAL_ANGOLA_SITES.map(site => runSearch(`${q} Angola ${site}`)));
+      rawResults = [...generalResults, ...officialBatches.flat()];
     }
 
     const unique = new Map();
