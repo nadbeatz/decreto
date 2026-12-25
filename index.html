@@ -155,7 +155,10 @@ loginButton.addEventListener("click", async () => {
   try {
     const { verifier, challenge } = await generatePKCEPair();
     window.localStorage.setItem("nhost_pkce_verifier", verifier);
-    const redirectTo = OAUTH_REDIRECT_URL;
+    const configResponse = await fetch("/api/config", { cache: "no-store" });
+    if (!configResponse.ok) throw new Error("Não foi possível carregar a configuração de autenticação.");
+    const runtimeConfig = await configResponse.json();
+    const redirectTo = runtimeConfig.oauthRedirectUrl || OAUTH_REDIRECT_URL;
     const url = nhost.auth.signInProviderURL("github", { redirectTo, codeChallenge: challenge });
     window.location.assign(url);
   } catch (error) {
