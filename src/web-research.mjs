@@ -117,7 +117,11 @@ export async function searchWebSources(query, { apiKey = process.env.TAVILY_API_
       });
     }
 
-    const ranked = [...unique.values()];\n    const officialRanked = ranked.filter(source => source.authorityPriority === 0);\n    const preferred = officialRanked.length ? officialRanked : ranked;\n    return preferred\n      .sort((a, b) => a.authorityPriority - b.authorityPriority || b.relevanceScore - a.relevanceScore || (b.score ?? 0) - (a.score ?? 0))
+    const ranked = [...unique.values()];
+    const officialRanked = ranked.filter(source => source.authorityPriority === 0);
+    const preferred = officialRanked.length ? officialRanked : ranked;
+    return preferred
+      .sort((a, b) => a.authorityPriority - b.authorityPriority || b.relevanceScore - a.relevanceScore || (b.score ?? 0) - (a.score ?? 0))
       .slice(0, Math.min(10, Math.max(1, maxResults)))
       .map(({ authorityPriority, ...source }) => source);
   } catch (error) {
