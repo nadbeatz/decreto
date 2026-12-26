@@ -1,5 +1,20 @@
 const TAVILY_ENDPOINT = 'https://api.tavily.com/search';
-const OFFICIAL_ANGOLA_SITES = [\n  'site:diariodarepublica.gov.ao',\n  'site:imprensanacional.gov.ao',\n  'site:tribunalsupremo.ao',\n  'site:tribunalconstitucional.ao',\n  'site:parlamento.ao',\n  'site:minjusdh.gov.ao'\n];\nconst OFFICIAL_INSTITUTION_HOSTS = new Set([\n  'diariodarepublica.gov.ao',\n  'imprensanacional.gov.ao',\n  'tribunalsupremo.ao',\n  'tribunalconstitucional.ao',\n  'parlamento.ao',\n  'minjusdh.gov.ao'\n]);
+const OFFICIAL_ANGOLA_SITES = [
+  'site:diariodarepublica.gov.ao',
+  'site:imprensanacional.gov.ao',
+  'site:tribunalsupremo.ao',
+  'site:tribunalconstitucional.ao',
+  'site:parlamento.ao',
+  'site:minjusdh.gov.ao'
+];
+const OFFICIAL_INSTITUTION_HOSTS = new Set([
+  'diariodarepublica.gov.ao',
+  'imprensanacional.gov.ao',
+  'tribunalsupremo.ao',
+  'tribunalconstitucional.ao',
+  'parlamento.ao',
+  'minjusdh.gov.ao'
+]);
 const MIN_RELEVANCE_SCORE = 0.28;
 const STOP_WORDS = new Set(['a', 'as', 'o', 'os', 'um', 'uma', 'de', 'do', 'da', 'dos', 'das', 'e', 'em', 'no', 'na', 'nos', 'nas', 'para', 'por', 'com', 'ao', 'aos', 'que']);
 
@@ -43,7 +58,7 @@ function classifySource(url) {
   if (hostname === 'gov.ao' || hostname.endsWith('.gov.ao')) {
     return { sourceType: 'government_domain', authorityPriority: 0 };
   }
-  if (hostname === 'tribunalsupremo.ao' || hostname.endsWith('.tribunalsupremo.ao')) {
+  if ([...OFFICIAL_INSTITUTION_HOSTS].some(host => hostname === host || hostname.endsWith('.' + host))) {
     return { sourceType: 'official_institution', authorityPriority: 0 };
   }
   return { sourceType: 'secondary', authorityPriority: 1 };
