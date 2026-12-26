@@ -1,5 +1,5 @@
 const TAVILY_ENDPOINT = 'https://api.tavily.com/search';
-const OFFICIAL_ANGOLA_SITES = ['site:diariodarepublica.gov.ao', 'site:minjud.gov.ao', 'site:tribunalsupremo.ao', 'site:imprensanacional.gov.ao', 'site:sys.portais.gov.ao'];
+const OFFICIAL_ANGOLA_SITES = [\n  'site:diariodarepublica.gov.ao',\n  'site:imprensanacional.gov.ao',\n  'site:tribunalsupremo.ao',\n  'site:tribunalconstitucional.ao',\n  'site:parlamento.ao',\n  'site:minjusdh.gov.ao'\n];\nconst OFFICIAL_INSTITUTION_HOSTS = new Set([\n  'diariodarepublica.gov.ao',\n  'imprensanacional.gov.ao',\n  'tribunalsupremo.ao',\n  'tribunalconstitucional.ao',\n  'parlamento.ao',\n  'minjusdh.gov.ao'\n]);
 const MIN_RELEVANCE_SCORE = 0.28;
 const STOP_WORDS = new Set(['a', 'as', 'o', 'os', 'um', 'uma', 'de', 'do', 'da', 'dos', 'das', 'e', 'em', 'no', 'na', 'nos', 'nas', 'para', 'por', 'com', 'ao', 'aos', 'que']);
 
