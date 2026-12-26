@@ -28,6 +28,7 @@ function normalizeUrl(value) {
   try {
     const url = new URL(value);
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return null;
+    url.hostname = url.hostname.toLowerCase().replace(/^www\\./, '');
     url.hash = '';
     for (const key of [...url.searchParams.keys()]) {
       if (/^(utm_.+|fbclid|gclid)$/i.test(key)) url.searchParams.delete(key);
@@ -101,6 +102,7 @@ export function createDocumentSheet(candidate = {}) {
     title,
     institution,
     officialUrl,
+    publicationDate,
     excerpt,
     sourceType: cleanText(candidate.sourceType, 60) ?? 'unknown',
     sourceVerification: cleanText(candidate.verification, 40) ?? 'unverified',
