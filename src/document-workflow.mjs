@@ -10,7 +10,7 @@ const HOST_INSTITUTIONS = new Map([
 ]);
 
 const THEME_RULES = [
-  ['registo_civil', /registo civil|nascimento|casamento|óbito|óbito/i],
+  ['registo_civil', /registo civil|nascimento|casamento|óbito/i],
   ['identificacao_civil', /bilhete de identidade|identificação civil|identidade/i],
   ['justica_constitucional', /constitucional|inconstitucionalidade|acórdão/i],
   ['justica_criminal', /criminal|penal|processo penal|prisão/i],
@@ -28,7 +28,7 @@ function normalizeUrl(value) {
   try {
     const url = new URL(value);
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return null;
-    url.hostname = url.hostname.toLowerCase().replace(/^www\\./, '');
+    url.hostname = url.hostname.toLowerCase().replace(/^www\./, '');
     url.hash = '';
     for (const key of [...url.searchParams.keys()]) {
       if (/^(utm_.+|fbclid|gclid)$/i.test(key)) url.searchParams.delete(key);
