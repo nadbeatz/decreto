@@ -44,7 +44,7 @@ test('runs an official-source fallback when general search returns only secondar
    : [{ title: 'Lei do Registo Civil - notícia', url: 'https://expansao.co.ao/lei', content: 'Notícia sobre a Lei do Registo Civil', score: 0.99 }]
   }) };
  }});
- assert.equal(requests.length, 6);
+ assert.equal(requests.length, 7);
  assert.match(requests[1], /site:diariodarepublica.gov.ao/);
  assert.equal(rows[0].sourceType, 'government_domain');
  assert.equal(rows[0].verification, 'unverified');
@@ -81,4 +81,32 @@ test('returns official legal sources without secondary commentary when an offici
  assert.equal(rows.length, 1);
  assert.equal(rows[0].sourceType, 'government_domain');
  assert.match(rows[0].url, /diariodarepublica\.gov\.ao/);
+});
+
+
+test('covers all six official publication and justice institutions in the fallback search', async () => {
+ const requests = [];
+ await searchWebSources('acórdão judicial', { apiKey: 'x', fetchImpl: async (_url, options) => {
+  requests.push(JSON.parse(options.body).query);
+  return { ok: true, json: async () => ({ results: [{ title: 'Notícia geral', url: 'https://example.com/noticia', content: 'acórdão judicial Angola', score: 0.9 }] }) };
+ }});
+ assert.equal(requests.length, 7);
+ for (const host of [
+  'diariodarepublica.gov.ao',
+  'imprensanacional.gov.ao',
+  'tribunalsupremo.ao',
+  'tribunalconstitucional.ao',
+  'parlamento.ao',
+  'minjusdh.gov.ao'
+ ]) assert.ok(requests.some(query => query.includes(`site:${host}`)), `missing official source query for ${host}`);
+});
+
+test('classifies the Constitutional Court and National Assembly as official sources', async () => {
+ const rows = await searchWebSources('Acórdão Constitucional', { apiKey: 'x', fetchImpl: async () => ({ ok: true, json: async () => ({ results: [
+  { title: 'Acórdão Constitucional', url: 'https://www.tribunalconstitucional.ao/jurisprudencia/acordao', content: 'Acórdão do Tribunal Constitucional', score: 0.8 },
+  { title: 'Acórdão Constitucional', url: 'https://www.parlamento.ao/documentos/acordao', content: 'Documento institucional', score: 0.7 }
+ ] }) }) });
+ assert.equal(rows.length, 2);
+ assert.ok(rows.every(row => row.sourceType === 'official_institution'));
+ assert.ok(rows.every(row => row.verification === 'unverified'));
 });
