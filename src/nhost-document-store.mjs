@@ -8,6 +8,29 @@ export function createNhostDocumentStore({ pool } = {}) {
   }
 
   return Object.freeze({
+    async listQueue({ status = 'pending_review', limit = 50 } = {}) {
+      const safeLimit = Math.min(100, Math.max(1, Number.isInteger(limit) ? limit : 50));
+      const { rows } = await pool.query(
+        `
+          SELECT
+            q.id, q.document_id AS "documentId", q.priority, q.status,
+            q.legal_validation_status AS "legalValidationStatus",
+            q.missing_fields AS "missingFields", q.created_at AS "createdAt",
+            d.title, d.institution, d.official_url AS "officialUrl",
+            d.publication_date AS "publicationDate", d.theme,
+            d.source_verification AS "sourceVerification"
+          FROM legal_review_queue q
+          JOIN document_intake_records d ON d.id = q.document_id
+          WHERE ($1::text IS NULL OR q.status = $1)
+          ORDER BY
+            CASE q.priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
+            q.created_at DESC
+          LIMIT $2
+        `,
+        [status || null, safeLimit]
+      );
+      return rows;
+    },
     async enqueue(sheet, queueItem) {
       if (!sheet?.id || !sheet?.deduplicationKey || !sheet?.officialUrl) {
         throw new TypeError('A documentary sheet with id, deduplication key and official URL is required.');
