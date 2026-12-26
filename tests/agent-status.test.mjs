@@ -10,6 +10,7 @@ function response() {
     headers: {},
     body: null,
     status(code) { this.statusCode = code; return this; },
+    setHeader(name, value) { this.headers[name] = value; },
     json(body) { this.body = body; return this; }
   };
 }
