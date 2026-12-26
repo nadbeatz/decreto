@@ -44,7 +44,7 @@ test('runs an official-source fallback when general search returns only secondar
    : [{ title: 'Lei do Registo Civil - notícia', url: 'https://expansao.co.ao/lei', content: 'Notícia sobre a Lei do Registo Civil', score: 0.99 }]
   }) };
  }});
- assert.equal(requests.length, 6);
+ assert.equal(requests.length, 7);
  assert.match(requests[1], /site:diariodarepublica.gov.ao/);
  assert.equal(rows[0].sourceType, 'government_domain');
  assert.equal(rows[0].verification, 'unverified');
